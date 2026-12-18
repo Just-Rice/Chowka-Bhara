@@ -83,8 +83,14 @@ var SEATS = {
      online so a local game goes back to this browser's own choices. */
   useRemote: function (seats) {
     if (!seats || !seats.length) { SEATS.remote = null; return; }
-    SEATS.remote = seats.map(function (seat) {
-      return { name: seat.name || "", colour: seat.colour };
+    // The colour ends up in a style rule, so only the four real ones are
+    // taken from the wire; anything else falls back to the seat's own.
+    SEATS.remote = seats.map(function (seat, i) {
+      seat = seat || {};
+      return {
+        name: typeof seat.name === "string" ? seat.name : "",
+        colour: SEATS.COLOURS.indexOf(seat.colour) >= 0 ? seat.colour : SEATS.COLOURS[i % 4]
+      };
     });
   },
 

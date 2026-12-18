@@ -122,7 +122,7 @@ function renderSidebar() {
     row.innerHTML =
       '<div class="roster-head">' +
         '<span class="dot" style="background:var(--' + p.colorVar + ')"></span>' +
-        '<span class="roster-name">' + playerName(p.id) + '</span>' +
+        '<span class="roster-name" id="roster-name-' + p.id + '"></span>' +
         '<span class="roster-counts">' +
           '<span class="count-badge" id="hand-count-' + p.id + '"></span>' +
           '<span class="count-badge" id="finished-count-' + p.id + '"></span>' +
@@ -131,7 +131,12 @@ function renderSidebar() {
       '<div class="tray-row">' +
         '<div class="tray finished" id="finished-' + p.id + '"></div>' +
       '</div>';
+    // A name is whatever somebody typed, here or on another device, so it goes
+    // in as text. Written into the markup above, a name like "<i>Ravi</i>"
+    // came out in italics, and one sent by a guest could run script on
+    // everybody else's screen.
     roster.appendChild(row);
+    document.getElementById("roster-name-" + p.id).textContent = playerName(p.id);
 
     p.pieces.forEach(function(piece) {
       var token = document.createElement("div");

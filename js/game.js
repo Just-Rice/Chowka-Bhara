@@ -179,6 +179,7 @@ function onRollClick() {
   if (online.mode === "host" && online.host) online.host.announceRoll(result);
 
   animateShells(result).then(function(){
+    if (gameEndedMeanwhile()) return;
     var player = currentPlayer();
     state.pool.push({ id: ++state.poolSeq, value: result.moveValue });
     /* "0 up" reads as nothing having happened, when in fact it is the biggest
@@ -200,6 +201,19 @@ function onRollClick() {
     }
     beginSpending();
   });
+}
+
+/* A tie can be called at any moment, including while the cowries are in the
+   air or a piece is still hopping. The game is over from that press, so the
+   animation that finishes afterwards must not carry on with the turn: it used
+   to bank the throw or spend the move and set the turn going again behind the
+   draw screen, with the computer still playing. */
+function gameEndedMeanwhile() {
+  if (state.turnState !== "GAME_OVER") return false;
+  state.busy = false;
+  clearHighlights();
+  updateCellDensity();
+  return true;
 }
 
 // Move from throwing to spending, ending the turn if nothing banked can be
@@ -263,6 +277,7 @@ function onTokenClick(playerId, pieceId, fromCPU) {
   var token = document.getElementById("token-p" + player.id + "-" + pieceId);
 
   var afterPlacement = function() {
+    if (gameEndedMeanwhile()) return;
     var captured = false;
 
     if (move.type !== "finish") {
