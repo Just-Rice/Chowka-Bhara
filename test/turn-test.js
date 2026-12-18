@@ -597,6 +597,44 @@ check('none-up gets a line of its own', read('js/game.js').indexOf('log.threwNon
 check('and it is the throw worth double the set',
       throwOutcome(0, 4).moveValue === 8 && throwOutcome(0, 6).moveValue === 12);
 
+/* ------------------------------------- a tie mid-turn, and a guest's vote */
+
+/* A guest's tie vote is a vote, not a move: it counts on anybody's turn and
+   while a piece is moving, as the host's own button always has. */
+eval(grab('applyRemoteIntent'));
+online.mode = 'host';
+seatsOf(2, ['local', 'remote']);
+state.turnState = 'AWAITING_ROLL';
+state.currentPlayerIndex = 0;
+state.busy = true;
+check('a guest can vote for a tie on the host\'s turn, mid-move',
+      applyRemoteIntent(1, { kind: 'tie' }) === true && hasVotedForTie(1),
+      JSON.stringify(state.tieVotes));
+check('but cannot throw on the host\'s turn',
+      applyRemoteIntent(1, { kind: 'roll' }) === false);
+seatsOf(2, ['local', 'remote']);
+state.turnState = 'GAME_OVER';
+check('and a vote after the end changes nothing',
+      applyRemoteIntent(1, { kind: 'tie' }) === false && !hasVotedForTie(1));
+
+/* An animation that finishes after a tie was called must not start the turn
+   up again behind the draw screen. */
+eval(grab('gameEndedMeanwhile'));
+function clearHighlights() {}
+function updateCellDensity() {}
+state = makeState(5, 2);
+state.turnState = 'GAME_OVER';
+state.busy = true;
+check('a throw or move landing after a tie stops there',
+      gameEndedMeanwhile() === true && state.busy === false);
+state.turnState = 'AWAITING_MOVE';
+check('and carries on in a game still going', gameEndedMeanwhile() === false);
+var gameSrc = read('js/game.js');
+check('the throw checks before banking',
+      /animateShells\(result\)\.then\(function\(\)\{\s*if \(gameEndedMeanwhile\(\)\) return;/.test(gameSrc));
+check('the move checks before capturing or ending the turn',
+      /var afterPlacement = function\(\) \{\s*if \(gameEndedMeanwhile\(\)\) return;/.test(gameSrc));
+
 /* ------------------------------------------------------- report ------- */
 
 print('');

@@ -109,7 +109,7 @@ function applySnapshot(snap) {
     var p = state.players[i];
     p.hasCaptured = sp.hasCaptured;
     p.isCPU = sp.isCPU;
-    if (sp.colour) {
+    if (sp.colour && SEATS.COLOURS.indexOf(sp.colour) >= 0) {
       p.colorVar = sp.colour;
       identities[i] = { name: sp.name || "", colour: sp.colour };
     }
@@ -181,19 +181,27 @@ function requestMove(playerId, pieceId) {
 
 // Host side: validate a guest's intent against the real game before it runs.
 function applyRemoteIntent(seatId, intent) {
-  if (!state || state.busy) return false;
+  if (!state) return false;
   if (state.turnState === "GAME_OVER" || state.turnState === "PAUSED_WIN") return false;
-  if (seatId !== state.currentPlayerIndex) return false;
   if (!intent) return false;
+
+  /* A tie vote is not a move, so it is not bound to whose turn it is. The
+     button is offered to a guest the whole game through, exactly as it is to
+     the host, but this used to sit below the turn check and drop the vote
+     without a word whenever it was somebody else's turn — or a piece was still
+     moving. requestTie checks the seat has a vote. */
+  if (intent.kind === "tie") {
+    // The guest is voting, not deciding — the majority decides.
+    requestTie(seatId);
+    return true;
+  }
+
+  if (state.busy) return false;
+  if (seatId !== state.currentPlayerIndex) return false;
 
   if (intent.kind === "roll") {
     if (state.turnState !== "AWAITING_ROLL") return false;
     onRollClick();
-    return true;
-  }
-  if (intent.kind === "tie") {
-    // The guest is voting, not deciding — the majority decides.
-    requestTie(seatId);
     return true;
   }
   if (intent.kind === "move") {
